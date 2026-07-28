@@ -24,10 +24,12 @@ const patientTableBody = document.getElementById("patientTableBody");
 
 const sideEffectsCard = document.getElementById("sideEffectsCard");
 const clearFilterBtn = document.getElementById("clearFilterBtn");
+const searchInput = document.getElementById("searchInput");
 
 const backToListBtn = document.getElementById("backToListBtn");
 const detailAvatar = document.getElementById("detailAvatar");
 const detailName = document.getElementById("detailName");
+const detailDoctor = document.getElementById("detailDoctor");
 const detailDoseHistory = document.getElementById("detailDoseHistory");
 const detailChartWrap = document.getElementById("detailChartWrap");
 const detailWeightCanvas = document.getElementById("detailWeightChart");
@@ -41,6 +43,7 @@ let doseMapGlobal = {};
 let lastCheckinMapGlobal = {};
 let sideEffectsSetGlobal = new Set();
 let sideEffectsFilterActive = false;
+let searchQuery = "";
 let detailWeightChart = null;
 
 function relativeTime(dateStr) {
@@ -143,6 +146,13 @@ function renderDoseBreakdown(doseCounts) {
 function renderPatientTable(patients) {
   patientTableBody.innerHTML = "";
 
+  if (!patients.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td colspan="7" class="hint" style="text-align:center;padding:20px 0;">No patients found</td>';
+    patientTableBody.appendChild(tr);
+    return;
+  }
+
   patients.forEach((patient) => {
     const tr = document.createElement("tr");
 
@@ -151,6 +161,7 @@ function renderPatientTable(patients) {
 
     tr.innerHTML = `
       <td>${escapeHtml(patient.name)}</td>
+      <td>${patient.doctor_name ? escapeHtml(patient.doctor_name) : "—"}</td>
       <td>${escapeHtml(patient.city)}</td>
       <td>${escapeHtml(patient.phone)}</td>
       <td>${doseStage ? `<span class="badge badge-coral">${escapeHtml(doseStage)}</span>` : "—"}</td>
@@ -164,11 +175,21 @@ function renderPatientTable(patients) {
 }
 
 function applyFilterAndRender() {
+  let list = allPatients;
+
   if (sideEffectsFilterActive) {
-    renderPatientTable(allPatients.filter((p) => sideEffectsSetGlobal.has(p.id)));
-  } else {
-    renderPatientTable(allPatients);
+    list = list.filter((p) => sideEffectsSetGlobal.has(p.id));
   }
+
+  if (searchQuery) {
+    list = list.filter(
+      (p) =>
+        (p.name || "").toLowerCase().includes(searchQuery) ||
+        (p.phone || "").toLowerCase().includes(searchQuery)
+    );
+  }
+
+  renderPatientTable(list);
 }
 
 sideEffectsCard.addEventListener("click", () => {
@@ -185,6 +206,11 @@ clearFilterBtn.addEventListener("click", () => {
   applyFilterAndRender();
 });
 
+searchInput.addEventListener("input", () => {
+  searchQuery = searchInput.value.trim().toLowerCase();
+  applyFilterAndRender();
+});
+
 async function loadDashboard() {
   loadingTag.textContent = "Loading...";
 
@@ -192,7 +218,7 @@ async function loadDashboard() {
     const [patientsRes, dosesRes, symptomsRes] = await Promise.all([
       client
         .from("patients")
-        .select("id, name, city, phone, created_at")
+        .select("id, name, city, phone, doctor_name, created_at")
         .order("created_at", { ascending: false }),
       client
         .from("patient_doses")
@@ -386,6 +412,7 @@ async function openPatientDetail(patientId) {
 
   detailAvatar.textContent = getInitials(patient.name);
   detailName.textContent = patient.name;
+  detailDoctor.textContent = patient.doctor_name ? `Doctor: ${patient.doctor_name}` : "";
 
   listView.style.display = "none";
   detailView.style.display = "block";

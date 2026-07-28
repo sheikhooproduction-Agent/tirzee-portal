@@ -36,6 +36,18 @@ create policy "anon can read patients"
 > safe — even if two requests race, the second insert fails and the app
 > redirects to the dashboard instead of erroring.
 
+### Phase 12: `doctor_name` column
+
+```sql
+alter table patients add column if not exists doctor_name text;
+```
+
+Nullable — no existing-row backfill, and no new RLS policy needed (the
+existing insert/select policies on `patients` are row-level, not
+column-level). Registration now requires it going forward; patients
+registered before this column existed just show `—` for it in the admin
+table.
+
 ### Phase 4 tables (patient dashboard)
 
 `patient_doses`, `symptom_logs`, and `injection_sites` are expected to

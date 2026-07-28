@@ -22,6 +22,7 @@ form.addEventListener("submit", async (e) => {
 
   const name = document.getElementById("name").value.trim();
   const phone = normalizePhone(document.getElementById("phone").value.trim());
+  const doctorName = document.getElementById("doctorName").value.trim();
   const city = document.getElementById("city").value.trim();
 
   try {
@@ -40,7 +41,7 @@ form.addEventListener("submit", async (e) => {
 
     const { data: inserted, error: insertError } = await client
       .from("patients")
-      .insert({ name, phone, city })
+      .insert({ name, phone, city, doctor_name: doctorName })
       .select("id")
       .single();
 

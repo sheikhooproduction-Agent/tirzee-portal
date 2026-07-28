@@ -36,6 +36,11 @@
   </div>
 
   <div id="listView">
+    <div class="search-wrap">
+      <i class="ti ti-search search-icon"></i>
+      <input type="text" id="searchInput" placeholder="Search by name or phone" />
+    </div>
+
     <div class="summary-grid">
       <div class="card summary-card">
         <div class="summary-icon"><i class="ti ti-users"></i></div>
@@ -74,6 +79,7 @@
           <thead>
             <tr>
               <th>Name</th>
+              <th>Doctor</th>
               <th>City</th>
               <th>Phone</th>
               <th>Dose</th>
@@ -95,6 +101,7 @@
       <div>
         <p class="welcome-sub">Patient</p>
         <h1 id="detailName" class="welcome-name"></h1>
+        <p id="detailDoctor" class="hint"></p>
       </div>
     </div>
 
