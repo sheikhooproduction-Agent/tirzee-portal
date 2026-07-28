@@ -120,6 +120,13 @@ create policy "anon can update patient_doses"
 > within 7 days of the last change shows a block message instead of
 > writing anything. This is a client-side check only, same caveat as the
 > weight/check-in weekly locks.
+>
+> The 7-day gate only applies once a patient has more than one
+> `patient_doses` row (i.e. a real change has already happened) —
+> `dashboard.js` fetches a row count via `Prefer: count=exact` and skips
+> the gate when `doseRowCount <= 1`. Otherwise a brand-new patient (whose
+> only row is the `2.5mg` default created at registration, dated today)
+> would be incorrectly blocked from ever making their first real change.
 
 > `symptom_logs` has no weight column — the dashboard's weekly check-in
 > only logs `symptoms` + an auto-computed `week_number` (weeks since

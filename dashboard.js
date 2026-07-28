@@ -39,6 +39,7 @@ let currentPatientId = null;
 let currentWeekNumber = 1;
 let currentDoseStage = DOSE_STAGES[0];
 let currentDoseStartDate = null;
+let doseRowCount = 0;
 let pendingDoseStage = null;
 let weightChart = null;
 let weightAlreadyLoggedThisWeek = false;
@@ -114,8 +115,10 @@ async function confirmDoseChange(newStage) {
   }
 
   // Real dose titration doesn't happen faster than weekly — block accidental
-  // re-confirms within 7 days of the last change.
-  if (currentDoseStartDate) {
+  // re-confirms within 7 days of the last change. Doesn't apply to a
+  // patient's first-ever change: with only the initial registration row
+  // (dose_stage 2.5mg from signup), there's no real "last change" yet.
+  if (doseRowCount > 1 && currentDoseStartDate) {
     const daysSinceChange = Math.floor(
       (Date.now() - new Date(currentDoseStartDate).getTime()) / (24 * 60 * 60 * 1000)
     );
@@ -155,6 +158,7 @@ async function confirmDoseChange(newStage) {
 
     currentDoseStage = newStage;
     currentDoseStartDate = newStartDate;
+    doseRowCount += 1;
     renderDoseProgress(currentDoseStage);
     hideDoseConfirm();
     showMessage(doseMessage, `Dose updated to ${newStage}.`, "success");
@@ -280,13 +284,17 @@ async function loadDashboard() {
     avatarEl.textContent = getInitials(patient.name);
     patientNameEl.textContent = patient.name;
 
-    const [doseRes, siteRes, checkinRes, weightRes] = await Promise.all([
+    const [doseRes, doseCountRes, siteRes, checkinRes, weightRes] = await Promise.all([
       client
         .from("patient_doses")
         .select("dose_stage, start_date")
         .eq("patient_id", patient.id)
         .eq("is_current", true)
         .maybeSingle(),
+      client
+        .from("patient_doses")
+        .select("id", { count: "exact", head: true })
+        .eq("patient_id", patient.id),
       client
         .from("injection_sites")
         .select("site_used, logged_at")
@@ -309,12 +317,14 @@ async function loadDashboard() {
     ]);
 
     if (doseRes.error) throw doseRes.error;
+    if (doseCountRes.error) throw doseCountRes.error;
     if (siteRes.error) throw siteRes.error;
     if (checkinRes.error) throw checkinRes.error;
     if (weightRes.error) throw weightRes.error;
 
     currentDoseStage = doseRes.data ? doseRes.data.dose_stage : DOSE_STAGES[0];
     currentDoseStartDate = doseRes.data ? doseRes.data.start_date : null;
+    doseRowCount = doseCountRes.count || 0;
     renderDoseProgress(currentDoseStage);
 
     const lastSite = siteRes.data ? siteRes.data.site_used : null;
