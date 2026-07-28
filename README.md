@@ -1,0 +1,68 @@
+# TIRZEE Patient Registration Portal
+
+Plain HTML/CSS/JS page (no build step) that registers patients into a Supabase
+`patients` table. Existing phone numbers are redirected to `dashboard.html`
+instead of creating a duplicate row.
+
+## 1. Set up Supabase
+
+Run this in your Supabase project's SQL editor:
+
+```sql
+create table if not exists patients (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null unique,
+  city text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table patients enable row level security;
+
+-- Allow the public anon key to insert new patients
+create policy "anon can insert patients"
+  on patients for insert
+  to anon
+  with check (true);
+
+-- Allow the public anon key to look up a patient by phone (to detect duplicates)
+create policy "anon can read patients"
+  on patients for select
+  to anon
+  using (true);
+```
+
+> The `unique` constraint on `phone` is what makes duplicate registration
+> safe — even if two requests race, the second insert fails and the app
+> redirects to the dashboard instead of erroring.
+
+## 2. Add your Supabase credentials
+
+Edit `config.js`:
+
+```js
+const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
+```
+
+Both values are in Supabase dashboard → Project Settings → API. The anon key
+is safe to expose in frontend code as long as RLS policies are in place.
+
+## 3. Run it locally
+
+No build tools needed — just serve the folder statically:
+
+```bash
+cd tirzee-portal
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000 on your phone or in a mobile-width browser tab.
+
+## Files
+
+- `index.html` — registration form
+- `dashboard.html` — placeholder page existing patients land on
+- `app.js` — form logic + Supabase lookup/insert
+- `config.js` — Supabase URL + anon key (fill in before testing)
+- `style.css` — mobile-first styling, TIRZEE coral (#D85A30) on white
