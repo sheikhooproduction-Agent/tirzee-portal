@@ -38,6 +38,7 @@ const doseMessage = document.getElementById("doseMessage");
 let currentPatientId = null;
 let currentWeekNumber = 1;
 let currentDoseStage = DOSE_STAGES[0];
+let currentDoseStartDate = null;
 let pendingDoseStage = null;
 let weightChart = null;
 let weightAlreadyLoggedThisWeek = false;
@@ -106,6 +107,29 @@ function hideDoseConfirm() {
 }
 
 async function confirmDoseChange(newStage) {
+  // Same dose as current — nothing to do.
+  if (newStage === currentDoseStage) {
+    hideDoseConfirm();
+    return;
+  }
+
+  // Real dose titration doesn't happen faster than weekly — block accidental
+  // re-confirms within 7 days of the last change.
+  if (currentDoseStartDate) {
+    const daysSinceChange = Math.floor(
+      (Date.now() - new Date(currentDoseStartDate).getTime()) / (24 * 60 * 60 * 1000)
+    );
+    if (daysSinceChange < 7) {
+      hideDoseConfirm();
+      showMessage(
+        doseMessage,
+        "Aapki dose recently update hui hai. Agar galti se hui ho to apne doctor se contact karein.",
+        "error"
+      );
+      return;
+    }
+  }
+
   doseConfirmYesBtn.disabled = true;
   doseConfirmCancelBtn.disabled = true;
   showMessage(doseMessage, "", "");
@@ -119,16 +143,18 @@ async function confirmDoseChange(newStage) {
 
     if (clearError) throw clearError;
 
+    const newStartDate = new Date().toISOString().slice(0, 10);
     const { error: insertError } = await client.from("patient_doses").insert({
       patient_id: currentPatientId,
       dose_stage: newStage,
       is_current: true,
-      start_date: new Date().toISOString().slice(0, 10),
+      start_date: newStartDate,
     });
 
     if (insertError) throw insertError;
 
     currentDoseStage = newStage;
+    currentDoseStartDate = newStartDate;
     renderDoseProgress(currentDoseStage);
     hideDoseConfirm();
     showMessage(doseMessage, `Dose updated to ${newStage}.`, "success");
@@ -257,7 +283,7 @@ async function loadDashboard() {
     const [doseRes, siteRes, checkinRes, weightRes] = await Promise.all([
       client
         .from("patient_doses")
-        .select("dose_stage")
+        .select("dose_stage, start_date")
         .eq("patient_id", patient.id)
         .eq("is_current", true)
         .maybeSingle(),
@@ -288,6 +314,7 @@ async function loadDashboard() {
     if (weightRes.error) throw weightRes.error;
 
     currentDoseStage = doseRes.data ? doseRes.data.dose_stage : DOSE_STAGES[0];
+    currentDoseStartDate = doseRes.data ? doseRes.data.start_date : null;
     renderDoseProgress(currentDoseStage);
 
     const lastSite = siteRes.data ? siteRes.data.site_used : null;

@@ -102,6 +102,13 @@ create policy "anon can update patient_doses"
   with check (true);
 ```
 
+> Dose changes are gated to at most one per 7 days, checked against the
+> current row's `start_date` at confirm time (not when the stage is
+> clicked) — clicking the already-current stage is a no-op, and confirming
+> within 7 days of the last change shows a block message instead of
+> writing anything. This is a client-side check only, same caveat as the
+> weight/check-in weekly locks.
+
 > `symptom_logs` has no weight column — the dashboard's weekly check-in
 > only logs `symptoms` + an auto-computed `week_number` (weeks since
 > registration), not body weight.
