@@ -35,55 +35,97 @@
     <div id="loadingTag" class="hint">Loading...</div>
   </div>
 
-  <div class="summary-grid">
-    <div class="card summary-card">
-      <div class="summary-icon"><i class="ti ti-users"></i></div>
-      <div class="summary-value" id="totalPatients">—</div>
-      <div class="summary-label">Total Patients</div>
+  <div id="listView">
+    <div class="summary-grid">
+      <div class="card summary-card">
+        <div class="summary-icon"><i class="ti ti-users"></i></div>
+        <div class="summary-value" id="totalPatients">—</div>
+        <div class="summary-label">Total Patients</div>
+      </div>
+      <div class="card summary-card">
+        <div class="summary-icon"><i class="ti ti-clipboard-check"></i></div>
+        <div class="summary-value" id="checkedInWeek">—</div>
+        <div class="summary-label">Checked in This Week</div>
+      </div>
+      <div class="card summary-card clickable" id="sideEffectsCard">
+        <div class="summary-icon"><i class="ti ti-alert-triangle"></i></div>
+        <div class="summary-value" id="reportingSideEffects">—</div>
+        <div class="summary-label">Reporting Side Effects</div>
+      </div>
+      <div class="card summary-card">
+        <div class="summary-icon"><i class="ti ti-map-pin"></i></div>
+        <div class="summary-value" id="citiesCovered">—</div>
+        <div class="summary-label">Cities Covered</div>
+      </div>
     </div>
-    <div class="card summary-card">
-      <div class="summary-icon"><i class="ti ti-clipboard-check"></i></div>
-      <div class="summary-value" id="checkedInWeek">—</div>
-      <div class="summary-label">Checked in This Week</div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-bar"></i> Dose Stage Breakdown</div>
+      <div id="doseBreakdown" class="dose-breakdown"></div>
     </div>
-    <div class="card summary-card">
-      <div class="summary-icon"><i class="ti ti-alert-triangle"></i></div>
-      <div class="summary-value" id="reportingSideEffects">—</div>
-      <div class="summary-label">Reporting Side Effects</div>
-    </div>
-    <div class="card summary-card">
-      <div class="summary-icon"><i class="ti ti-map-pin"></i></div>
-      <div class="summary-value" id="citiesCovered">—</div>
-      <div class="summary-label">Cities Covered</div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title"><i class="ti ti-table"></i> Patients</div>
+        <button type="button" id="clearFilterBtn" class="btn-secondary clear-filter-btn" style="display:none">Clear filter</button>
+      </div>
+      <div class="table-wrap">
+        <table class="patient-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>City</th>
+              <th>Phone</th>
+              <th>Dose</th>
+              <th>Last Check-in</th>
+              <th>Registered</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-title"><i class="ti ti-chart-bar"></i> Dose Stage Breakdown</div>
-    <div id="doseBreakdown" class="dose-breakdown"></div>
-  </div>
+  <div id="detailView" style="display:none">
+    <button type="button" id="backToListBtn" class="btn-secondary back-btn">&larr; Back to list</button>
 
-  <div class="card">
-    <div class="card-title"><i class="ti ti-table"></i> Patients</div>
-    <div class="table-wrap">
-      <table class="patient-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>City</th>
-            <th>Phone</th>
-            <th>Dose</th>
-            <th>Last Check-in</th>
-            <th>Registered</th>
-          </tr>
-        </thead>
-        <tbody id="patientTableBody"></tbody>
-      </table>
+    <div class="dash-header">
+      <div class="avatar" id="detailAvatar"></div>
+      <div>
+        <p class="welcome-sub">Patient</p>
+        <h1 id="detailName" class="welcome-name"></h1>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-route"></i> Dose History</div>
+      <div id="detailDoseHistory" class="timeline"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-scale"></i> Weight Log History</div>
+      <div class="chart-wrap" id="detailChartWrap" style="display:none">
+        <canvas id="detailWeightChart"></canvas>
+      </div>
+      <p id="detailWeightEmpty" class="hint" style="display:none">No weight logs yet.</p>
+      <div id="detailWeightList" class="detail-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-clipboard-check"></i> Symptom Check-in History</div>
+      <div id="detailSymptomList" class="detail-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-vaccine"></i> Injection Site History</div>
+      <div id="detailSiteList" class="detail-list"></div>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <script src="../config.js"></script>
 <script src="admin.js"></script>
 </body>

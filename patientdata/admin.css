@@ -160,3 +160,101 @@ body.admin-body {
 .patient-table tbody tr:hover {
   background: #fdf8f6;
 }
+
+.patient-table tbody tr {
+  cursor: pointer;
+}
+
+.summary-card.clickable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.summary-card.clickable:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card.active-filter {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px #fdf0ec;
+}
+
+.clear-filter-btn {
+  width: auto;
+  padding: 6px 14px;
+  font-size: 12px;
+  margin-top: 0;
+}
+
+.back-btn {
+  width: auto;
+  padding: 8px 16px;
+  font-size: 13px;
+  margin: 0 0 20px;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 16px 20px;
+  border-left: 2px solid var(--border);
+}
+
+.timeline-item:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.timeline-item.is-current::before {
+  background: var(--primary);
+}
+
+.timeline-item-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.timeline-item-date {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.detail-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.detail-list-item:last-child {
+  border-bottom: none;
+}
+
+.detail-list-item-date {
+  font-size: 12px;
+  color: var(--muted);
+}
