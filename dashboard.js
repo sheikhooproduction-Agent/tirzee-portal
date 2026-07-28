@@ -29,10 +29,7 @@ const lastSiteBadge = document.getElementById("lastSiteBadge");
 const siteButtonsEl = document.getElementById("siteButtons");
 const siteMessage = document.getElementById("siteMessage");
 
-const doseConfirmEl = document.getElementById("doseConfirm");
-const doseConfirmText = document.getElementById("doseConfirmText");
-const doseConfirmYesBtn = document.getElementById("doseConfirmYes");
-const doseConfirmCancelBtn = document.getElementById("doseConfirmCancel");
+const confirmDoseBtn = document.getElementById("confirmDoseBtn");
 const doseMessage = document.getElementById("doseMessage");
 
 let currentPatientId = null;
@@ -40,7 +37,7 @@ let currentWeekNumber = 1;
 let currentDoseStage = DOSE_STAGES[0];
 let currentDoseStartDate = null;
 let doseRowCount = 0;
-let pendingDoseStage = null;
+let selectedDoseStage = null;
 let weightChart = null;
 let weightAlreadyLoggedThisWeek = false;
 let checkinAlreadyLoggedThisWeek = false;
@@ -69,6 +66,8 @@ function getInitials(name) {
 function renderDoseProgress(currentStage) {
   const currentIndex = DOSE_STAGES.indexOf(currentStage);
   doseProgressEl.innerHTML = "";
+  selectedDoseStage = null;
+  confirmDoseBtn.style.display = "none";
 
   DOSE_STAGES.forEach((stage, i) => {
     const step = document.createElement("div");
@@ -82,7 +81,7 @@ function renderDoseProgress(currentStage) {
       dot.innerHTML = '<i class="ti ti-check"></i>';
     } else {
       step.classList.add("clickable");
-      dot.addEventListener("click", () => openDoseConfirm(stage));
+      dot.addEventListener("click", () => selectDoseStage(stage, step));
     }
 
     const label = document.createElement("div");
@@ -95,22 +94,34 @@ function renderDoseProgress(currentStage) {
   });
 }
 
-function openDoseConfirm(stage) {
-  pendingDoseStage = stage;
-  doseConfirmText.textContent = `Confirm your current dose: ${stage} (as prescribed by your doctor)`;
-  doseConfirmEl.style.display = "block";
-  doseMessage.className = "message";
+function clearDoseSelection() {
+  selectedDoseStage = null;
+  document.querySelectorAll(".dose-step.selected").forEach((el) => el.classList.remove("selected"));
+  confirmDoseBtn.style.display = "none";
 }
 
-function hideDoseConfirm() {
-  pendingDoseStage = null;
-  doseConfirmEl.style.display = "none";
+function selectDoseStage(stage, stepEl) {
+  // Clicking the already-selected stage again deselects it.
+  if (stage === selectedDoseStage) {
+    clearDoseSelection();
+    return;
+  }
+
+  document.querySelectorAll(".dose-step.selected").forEach((el) => el.classList.remove("selected"));
+  stepEl.classList.add("selected");
+  selectedDoseStage = stage;
+
+  confirmDoseBtn.textContent = `Confirm dose: ${stage}`;
+  confirmDoseBtn.style.display = "block";
+  showMessage(doseMessage, "", "");
 }
 
 async function confirmDoseChange(newStage) {
-  // Same dose as current — nothing to do.
+  // Same dose as current — nothing to do. (Not reachable via the UI today,
+  // since the current stage's dot has no click listener, but kept as a
+  // guard in case selectDoseStage is ever wired up differently.)
   if (newStage === currentDoseStage) {
-    hideDoseConfirm();
+    clearDoseSelection();
     return;
   }
 
@@ -123,7 +134,7 @@ async function confirmDoseChange(newStage) {
       (Date.now() - new Date(currentDoseStartDate).getTime()) / (24 * 60 * 60 * 1000)
     );
     if (daysSinceChange < 7) {
-      hideDoseConfirm();
+      clearDoseSelection();
       showMessage(
         doseMessage,
         "Aapki dose recently update hui hai. Agar galti se hui ho to apne doctor se contact karein.",
@@ -133,8 +144,7 @@ async function confirmDoseChange(newStage) {
     }
   }
 
-  doseConfirmYesBtn.disabled = true;
-  doseConfirmCancelBtn.disabled = true;
+  confirmDoseBtn.disabled = true;
   showMessage(doseMessage, "", "");
 
   try {
@@ -160,22 +170,18 @@ async function confirmDoseChange(newStage) {
     currentDoseStartDate = newStartDate;
     doseRowCount += 1;
     renderDoseProgress(currentDoseStage);
-    hideDoseConfirm();
     showMessage(doseMessage, `Dose updated to ${newStage}.`, "success");
   } catch (err) {
     console.error(err);
     showMessage(doseMessage, "Kuch masla ho gaya. Please try again.", "error");
   } finally {
-    doseConfirmYesBtn.disabled = false;
-    doseConfirmCancelBtn.disabled = false;
+    confirmDoseBtn.disabled = false;
   }
 }
 
-doseConfirmYesBtn.addEventListener("click", () => {
-  if (pendingDoseStage) confirmDoseChange(pendingDoseStage);
+confirmDoseBtn.addEventListener("click", () => {
+  if (selectedDoseStage) confirmDoseChange(selectedDoseStage);
 });
-
-doseConfirmCancelBtn.addEventListener("click", hideDoseConfirm);
 
 function renderSiteButtons(lastSite) {
   siteButtonsEl.innerHTML = "";

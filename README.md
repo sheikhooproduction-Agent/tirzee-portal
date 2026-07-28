@@ -114,12 +114,20 @@ create policy "anon can update patient_doses"
   with check (true);
 ```
 
+> Dose stage clicks are a two-step select-then-confirm flow: clicking a
+> non-current stage only highlights it and reveals a "Confirm dose: Xmg"
+> button — nothing is written until that button is explicitly clicked.
+> Clicking a different stage swaps the selection; clicking the
+> already-selected stage again deselects it. The 7-day cooldown (see
+> below) and the same-dose no-op are both checked at confirm time, not
+> at selection time. Clicking the current stage itself is always a
+> no-op — its dot has no click listener at all.
+>
 > Dose changes are gated to at most one per 7 days, checked against the
-> current row's `start_date` at confirm time (not when the stage is
-> clicked) — clicking the already-current stage is a no-op, and confirming
-> within 7 days of the last change shows a block message instead of
-> writing anything. This is a client-side check only, same caveat as the
-> weight/check-in weekly locks.
+> current row's `start_date` — confirming within 7 days of the last
+> change shows a block message instead of writing anything. This is a
+> client-side check only, same caveat as the weight/check-in weekly
+> locks.
 >
 > The 7-day gate only applies once a patient has more than one
 > `patient_doses` row (i.e. a real change has already happened) —

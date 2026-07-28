@@ -220,6 +220,12 @@ button:disabled {
   box-shadow: 0 0 0 4px #fdf0ec;
 }
 
+.dose-step.selected .dose-dot {
+  border-color: var(--primary);
+  border-width: 3px;
+  background: #fff;
+}
+
 .dose-step.clickable .dose-dot {
   cursor: pointer;
 }
@@ -233,29 +239,8 @@ p.dose-note {
   font-weight: 500;
 }
 
-.dose-confirm {
+.dose-confirm-btn {
   margin-top: 16px;
-  padding: 14px;
-  background: #fdf8f6;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.dose-confirm p {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.dose-confirm-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.dose-confirm-buttons button {
-  flex: 1;
-  margin-top: 0;
 }
 
 .btn-secondary {
