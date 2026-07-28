@@ -130,10 +130,25 @@ Edit `config.js`:
 ```js
 const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
 const SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
+const ADMIN_PASSWORD = "set-this-to-a-shared-password";
 ```
 
-Both values are in Supabase dashboard → Project Settings → API. The anon key
-is safe to expose in frontend code as long as RLS policies are in place.
+Both Supabase values are in Supabase dashboard → Project Settings → API. The
+anon key is safe to expose in frontend code as long as RLS policies are in
+place. `ADMIN_PASSWORD` gates `/patientdata/` (see below) — it's a plain
+client-side string comparison, not real access control, so don't reuse a
+password used anywhere else.
+
+### Phase 6: `/patientdata/` admin reporting page
+
+`patientdata/index.html` is a team-only dashboard (total patients, weekly
+check-ins, side-effect reports, cities covered, dose-stage breakdown, and a
+sortable-by-registration patient table) that reads the same Supabase project
+through `../config.js`. It's gated by a simple password prompt checked
+against `ADMIN_PASSWORD` in `config.js` — client-side only, meant as a
+stopgap until real server-side auth exists. It's meant to be deployed so
+it's reachable at `/patientdata/` on whatever domain serves this site (e.g.
+`tirzee.aivorias.com/patientdata/`).
 
 ## 3. Run it locally
 
@@ -152,5 +167,6 @@ Open http://localhost:8000 on your phone or in a mobile-width browser tab.
 - `dashboard.html` — patient dashboard (dose journey, weight tracking, weekly check-in, injection site tracker). Loads Chart.js and Tabler Icons webfont from jsdelivr.
 - `app.js` — registration form logic + Supabase lookup/insert
 - `dashboard.js` — dashboard logic: patient lookup by phone, dose progress, weight/symptom/injection-site logging
-- `config.js` — Supabase URL + anon key (fill in before testing)
+- `config.js` — Supabase URL + anon key + admin password (fill in before testing)
 - `style.css` — mobile-first styling, TIRZEE coral (#D85A30) on white
+- `patientdata/index.html`, `patientdata/admin.js`, `patientdata/admin.css` — team-only reporting page, password-gated, desktop-oriented layout on top of the shared branding in `style.css`

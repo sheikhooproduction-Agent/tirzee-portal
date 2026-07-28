@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TIRZEE — Patient Reporting</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+<link rel="stylesheet" href="../style.css" />
+<link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-body">
+
+<div id="loginScreen" class="admin-login">
+  <div class="brand">
+    <div class="logo">TIRZEE</div>
+    <p>Patient Reporting</p>
+  </div>
+  <div class="card admin-login-card">
+    <h1>Team access</h1>
+    <div class="field">
+      <label for="passwordInput">Password</label>
+      <input type="password" id="passwordInput" placeholder="Enter password" />
+    </div>
+    <button type="button" id="loginBtn">Enter</button>
+    <div id="loginMessage" class="message error"></div>
+  </div>
+</div>
+
+<div id="adminApp" class="admin-container" style="display:none">
+  <div class="admin-header">
+    <div class="brand admin-brand">
+      <div class="logo">TIRZEE</div>
+      <p>Patient Reporting</p>
+    </div>
+    <div id="loadingTag" class="hint">Loading...</div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="card summary-card">
+      <div class="summary-icon"><i class="ti ti-users"></i></div>
+      <div class="summary-value" id="totalPatients">—</div>
+      <div class="summary-label">Total Patients</div>
+    </div>
+    <div class="card summary-card">
+      <div class="summary-icon"><i class="ti ti-clipboard-check"></i></div>
+      <div class="summary-value" id="checkedInWeek">—</div>
+      <div class="summary-label">Checked in This Week</div>
+    </div>
+    <div class="card summary-card">
+      <div class="summary-icon"><i class="ti ti-alert-triangle"></i></div>
+      <div class="summary-value" id="reportingSideEffects">—</div>
+      <div class="summary-label">Reporting Side Effects</div>
+    </div>
+    <div class="card summary-card">
+      <div class="summary-icon"><i class="ti ti-map-pin"></i></div>
+      <div class="summary-value" id="citiesCovered">—</div>
+      <div class="summary-label">Cities Covered</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-chart-bar"></i> Dose Stage Breakdown</div>
+    <div id="doseBreakdown" class="dose-breakdown"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-table"></i> Patients</div>
+    <div class="table-wrap">
+      <table class="patient-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>City</th>
+            <th>Dose</th>
+            <th>Last Check-in</th>
+            <th>Registered</th>
+          </tr>
+        </thead>
+        <tbody id="patientTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
