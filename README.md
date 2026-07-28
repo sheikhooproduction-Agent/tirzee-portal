@@ -89,9 +89,29 @@ create policy "anon can read injection_sites"
   using (true);
 ```
 
+`patient_doses` also needs an UPDATE policy — the dashboard's dose-change
+flow flips the old row's `is_current` to `false` before inserting the new
+current row, and without this the update silently affects zero rows
+(RLS returns 200 with an empty result, not an error):
+
+```sql
+create policy "anon can update patient_doses"
+  on patient_doses for update
+  to anon
+  using (true)
+  with check (true);
+```
+
 > `symptom_logs` has no weight column — the dashboard's weekly check-in
 > only logs `symptoms` + an auto-computed `week_number` (weeks since
 > registration), not body weight.
+
+> Like `weight_logs`, the weekly check-in allows at most one `symptom_logs`
+> row per patient per week — checked client-side before inserting, same
+> caveat about no `(patient_id, week_number)` unique constraint at the
+> database level. If a patient wants to change an already-logged week's
+> answer, the current UI doesn't support that; the first log stands until
+> the next week.
 
 ### Phase 5 table (weight tracking)
 

@@ -35,7 +35,16 @@
     <div class="card">
       <div class="card-title"><i class="ti ti-route"></i> Dose Journey</div>
       <div class="dose-progress" id="doseProgress"></div>
-      <p class="hint">Dose stage is set by your doctor, not by this app.</p>
+      <p class="hint dose-note">Dose stage is set by your doctor, not by this app.</p>
+
+      <div id="doseConfirm" class="dose-confirm" style="display:none">
+        <p id="doseConfirmText"></p>
+        <div class="dose-confirm-buttons">
+          <button type="button" id="doseConfirmYes">Yes</button>
+          <button type="button" id="doseConfirmCancel" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+      <div id="doseMessage" class="message"></div>
     </div>
 
     <div class="card">

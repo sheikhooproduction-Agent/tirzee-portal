@@ -29,10 +29,19 @@ const lastSiteBadge = document.getElementById("lastSiteBadge");
 const siteButtonsEl = document.getElementById("siteButtons");
 const siteMessage = document.getElementById("siteMessage");
 
+const doseConfirmEl = document.getElementById("doseConfirm");
+const doseConfirmText = document.getElementById("doseConfirmText");
+const doseConfirmYesBtn = document.getElementById("doseConfirmYes");
+const doseConfirmCancelBtn = document.getElementById("doseConfirmCancel");
+const doseMessage = document.getElementById("doseMessage");
+
 let currentPatientId = null;
 let currentWeekNumber = 1;
+let currentDoseStage = DOSE_STAGES[0];
+let pendingDoseStage = null;
 let weightChart = null;
 let weightAlreadyLoggedThisWeek = false;
+let checkinAlreadyLoggedThisWeek = false;
 
 function getPhone() {
   const params = new URLSearchParams(window.location.search);
@@ -62,12 +71,20 @@ function renderDoseProgress(currentStage) {
   DOSE_STAGES.forEach((stage, i) => {
     const step = document.createElement("div");
     step.className = "dose-step";
-    if (i === currentIndex) step.classList.add("current");
 
     const dot = document.createElement("div");
     dot.className = "dose-dot";
+
     if (i === currentIndex) {
+      step.classList.add("current");
       dot.innerHTML = '<i class="ti ti-check"></i>';
+    } else {
+      if (i < currentIndex) {
+        step.classList.add("completed");
+        dot.innerHTML = '<i class="ti ti-check"></i>';
+      }
+      step.classList.add("clickable");
+      dot.addEventListener("click", () => openDoseConfirm(stage));
     }
 
     const label = document.createElement("div");
@@ -79,6 +96,60 @@ function renderDoseProgress(currentStage) {
     doseProgressEl.appendChild(step);
   });
 }
+
+function openDoseConfirm(stage) {
+  pendingDoseStage = stage;
+  doseConfirmText.textContent = `Confirm your current dose: ${stage} (as prescribed by your doctor)`;
+  doseConfirmEl.style.display = "block";
+  doseMessage.className = "message";
+}
+
+function hideDoseConfirm() {
+  pendingDoseStage = null;
+  doseConfirmEl.style.display = "none";
+}
+
+async function confirmDoseChange(newStage) {
+  doseConfirmYesBtn.disabled = true;
+  doseConfirmCancelBtn.disabled = true;
+  showMessage(doseMessage, "", "");
+
+  try {
+    const { error: clearError } = await client
+      .from("patient_doses")
+      .update({ is_current: false })
+      .eq("patient_id", currentPatientId)
+      .eq("is_current", true);
+
+    if (clearError) throw clearError;
+
+    const { error: insertError } = await client.from("patient_doses").insert({
+      patient_id: currentPatientId,
+      dose_stage: newStage,
+      is_current: true,
+      start_date: new Date().toISOString().slice(0, 10),
+    });
+
+    if (insertError) throw insertError;
+
+    currentDoseStage = newStage;
+    renderDoseProgress(currentDoseStage);
+    hideDoseConfirm();
+    showMessage(doseMessage, `Dose updated to ${newStage}.`, "success");
+  } catch (err) {
+    console.error(err);
+    showMessage(doseMessage, "Kuch masla ho gaya. Please try again.", "error");
+  } finally {
+    doseConfirmYesBtn.disabled = false;
+    doseConfirmCancelBtn.disabled = false;
+  }
+}
+
+doseConfirmYesBtn.addEventListener("click", () => {
+  if (pendingDoseStage) confirmDoseChange(pendingDoseStage);
+});
+
+doseConfirmCancelBtn.addEventListener("click", hideDoseConfirm);
 
 function renderSiteButtons(lastSite) {
   siteButtonsEl.innerHTML = "";
@@ -142,6 +213,12 @@ function lockWeightLog() {
   weightInput.disabled = true;
   logWeightBtn.disabled = true;
   showMessage(weightMessage, "Aap is hafte already apna weight log kar chuke hain.", "success");
+}
+
+function lockCheckin() {
+  checkinAlreadyLoggedThisWeek = true;
+  document.querySelectorAll(".symptom-btn").forEach((b) => (b.disabled = true));
+  showMessage(weekMessage, "Aap is hafte already apna check-in kar chuke hain.", "success");
 }
 
 async function loadDashboard() {
@@ -214,7 +291,8 @@ async function loadDashboard() {
     if (checkinRes.error) throw checkinRes.error;
     if (weightRes.error) throw weightRes.error;
 
-    renderDoseProgress(doseRes.data ? doseRes.data.dose_stage : DOSE_STAGES[0]);
+    currentDoseStage = doseRes.data ? doseRes.data.dose_stage : DOSE_STAGES[0];
+    renderDoseProgress(currentDoseStage);
 
     const lastSite = siteRes.data ? siteRes.data.site_used : null;
     lastSiteBadge.textContent = lastSite || "None yet";
@@ -231,6 +309,10 @@ async function loadDashboard() {
     lastCheckinSummary.textContent = lastCheckin
       ? `Last check-in: Week ${lastCheckin.week_number} — ${lastCheckin.symptoms}`
       : "No check-ins yet.";
+
+    if (lastCheckin && lastCheckin.week_number === currentWeekNumber) {
+      lockCheckin();
+    }
 
     const weightLogs = weightRes.data || [];
     renderWeightChart(weightLogs);
@@ -253,6 +335,8 @@ logWeekBtn.addEventListener("click", () => {
 
 document.querySelectorAll(".symptom-btn").forEach((btn) => {
   btn.addEventListener("click", async () => {
+    if (checkinAlreadyLoggedThisWeek) return;
+
     const symptoms = btn.dataset.symptom;
 
     const allSymptomBtns = document.querySelectorAll(".symptom-btn");
@@ -260,14 +344,29 @@ document.querySelectorAll(".symptom-btn").forEach((btn) => {
     showMessage(weekMessage, "", "");
 
     try {
-      const { error } = await client.from("symptom_logs").insert({
+      // Re-check right before insert in case the tab was left open across a week boundary.
+      const { data: existing, error: checkError } = await client
+        .from("symptom_logs")
+        .select("id")
+        .eq("patient_id", currentPatientId)
+        .eq("week_number", currentWeekNumber)
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+
+      if (existing) {
+        lockCheckin();
+        return;
+      }
+
+      const { error: insertError } = await client.from("symptom_logs").insert({
         patient_id: currentPatientId,
         week_number: currentWeekNumber,
         symptoms,
         logged_at: new Date().toISOString(),
       });
 
-      if (error) throw error;
+      if (insertError) throw insertError;
 
       showMessage(weekMessage, "Log saved. Shukriya!", "success");
       checkinBadge.textContent = "Logged";
@@ -276,12 +375,11 @@ document.querySelectorAll(".symptom-btn").forEach((btn) => {
 
       setTimeout(() => {
         weekForm.style.display = "none";
-        weekMessage.className = "message";
+        lockCheckin();
       }, 1500);
     } catch (err) {
       console.error(err);
       showMessage(weekMessage, "Kuch masla ho gaya. Please try again.", "error");
-    } finally {
       allSymptomBtns.forEach((b) => (b.disabled = false));
     }
   });
