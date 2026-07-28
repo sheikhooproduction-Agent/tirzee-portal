@@ -105,6 +105,7 @@ function renderPatientTable(patients, doseMap, lastCheckinMap) {
     tr.innerHTML = `
       <td>${escapeHtml(patient.name)}</td>
       <td>${escapeHtml(patient.city)}</td>
+      <td>${escapeHtml(patient.phone)}</td>
       <td>${doseStage ? `<span class="badge badge-coral">${escapeHtml(doseStage)}</span>` : "—"}</td>
       <td>${lastCheckin ? relativeTime(lastCheckin) : "Not yet"}</td>
       <td>${relativeTime(patient.created_at)}</td>
@@ -127,7 +128,7 @@ async function loadDashboard() {
     const [patientsRes, dosesRes, symptomsRes] = await Promise.all([
       client
         .from("patients")
-        .select("id, name, city, created_at")
+        .select("id, name, city, phone, created_at")
         .order("created_at", { ascending: false }),
       client
         .from("patient_doses")
