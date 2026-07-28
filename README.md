@@ -93,6 +93,36 @@ create policy "anon can read injection_sites"
 > only logs `symptoms` + an auto-computed `week_number` (weeks since
 > registration), not body weight.
 
+### Phase 5 table (weight tracking)
+
+```sql
+create table if not exists weight_logs (
+  id uuid primary key default gen_random_uuid(),
+  patient_id uuid not null references patients(id) on delete cascade,
+  weight numeric not null,
+  week_number integer not null,
+  logged_at timestamptz not null default now()
+);
+
+alter table weight_logs enable row level security;
+
+create policy "anon can insert weight_logs"
+  on weight_logs for insert
+  to anon
+  with check (true);
+
+create policy "anon can read weight_logs"
+  on weight_logs for select
+  to anon
+  using (true);
+```
+
+> The dashboard allows at most one weight log per patient per week: before
+> inserting, it checks `weight_logs` for an existing row with the current
+> `week_number` and, if found, disables the input instead of inserting.
+> This is enforced client-side only — there's no unique constraint on
+> `(patient_id, week_number)` at the database level.
+
 ## 2. Add your Supabase credentials
 
 Edit `config.js`:
@@ -119,8 +149,8 @@ Open http://localhost:8000 on your phone or in a mobile-width browser tab.
 ## Files
 
 - `index.html` — registration form
-- `dashboard.html` — patient dashboard (dose journey, weekly check-in, injection site tracker)
+- `dashboard.html` — patient dashboard (dose journey, weight tracking, weekly check-in, injection site tracker). Loads Chart.js and Tabler Icons webfont from jsdelivr.
 - `app.js` — registration form logic + Supabase lookup/insert
-- `dashboard.js` — dashboard logic: patient lookup by phone, dose progress, symptom + injection site logging
+- `dashboard.js` — dashboard logic: patient lookup by phone, dose progress, weight/symptom/injection-site logging
 - `config.js` — Supabase URL + anon key (fill in before testing)
 - `style.css` — mobile-first styling, TIRZEE coral (#D85A30) on white

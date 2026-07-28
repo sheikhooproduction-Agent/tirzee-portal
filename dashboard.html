@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>TIRZEE Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -23,18 +24,45 @@
   </div>
 
   <div id="dashboard" style="display:none">
-    <div class="card">
-      <h1 id="welcomeMsg">Welcome back</h1>
-
-      <p class="section-label">Dose Journey</p>
-      <div class="dose-progress" id="doseProgress"></div>
+    <div class="dash-header">
+      <div class="avatar" id="avatar"></div>
+      <div>
+        <p class="welcome-sub">Welcome back</p>
+        <h1 id="patientName" class="welcome-name"></h1>
+      </div>
     </div>
 
     <div class="card">
-      <div class="section-header">
-        <p class="section-label">Weekly Check-in</p>
-        <button type="button" id="logWeekBtn">Log this week</button>
+      <div class="card-title"><i class="ti ti-route"></i> Dose Journey</div>
+      <div class="dose-progress" id="doseProgress"></div>
+      <p class="hint">Dose stage is set by your doctor, not by this app.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-scale"></i> Weight Tracking</div>
+      <p class="hint">For your own tracking, not used to change dosing.</p>
+
+      <div class="chart-wrap" id="chartWrap" style="display:none">
+        <canvas id="weightChart"></canvas>
       </div>
+      <p id="weightEmptyHint" class="hint" style="display:none">
+        No weight logged yet — add your first entry below.
+      </p>
+
+      <div class="weight-log-row">
+        <input type="number" id="weightInput" step="0.1" placeholder="Weight (kg)" />
+        <button type="button" id="logWeightBtn">Log</button>
+      </div>
+      <div id="weightMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title"><i class="ti ti-clipboard-check"></i> Weekly Check-in</div>
+        <span id="checkinBadge" class="badge badge-pending">Pending</span>
+      </div>
+      <p id="lastCheckinSummary" class="hint"></p>
+      <button type="button" id="logWeekBtn">Log this week</button>
 
       <div id="weekForm" style="display:none">
         <p class="hint" id="weekLabel">How are you feeling?</p>
@@ -48,20 +76,20 @@
     </div>
 
     <div class="card">
-      <p class="section-label">Injection Site Tracker</p>
-      <p id="lastSite" class="hint"></p>
-      <p class="hint">Log next injection site:</p>
-      <div class="site-buttons">
-        <button type="button" class="site-btn" data-site="Abdomen">Abdomen</button>
-        <button type="button" class="site-btn" data-site="Thigh">Thigh</button>
-        <button type="button" class="site-btn" data-site="Arm">Arm</button>
+      <div class="card-title"><i class="ti ti-vaccine"></i> Injection Site Tracker</div>
+      <div class="last-site-row">
+        <span class="hint">Last used</span>
+        <span id="lastSiteBadge" class="badge badge-coral">None yet</span>
       </div>
+      <p class="hint">Log next injection site:</p>
+      <div class="site-buttons" id="siteButtons"></div>
       <div id="siteMessage" class="message"></div>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <script src="config.js"></script>
 <script src="dashboard.js"></script>
 </body>

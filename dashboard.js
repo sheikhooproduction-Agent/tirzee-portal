@@ -2,21 +2,37 @@ const { createClient } = supabase;
 const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const DOSE_STAGES = ["2.5mg", "5mg", "7.5mg", "10mg"];
+const SITES = ["Abdomen", "Thigh", "Arm"];
 
 const loadingEl = document.getElementById("loading");
 const notFoundEl = document.getElementById("notFound");
 const dashboardEl = document.getElementById("dashboard");
-const welcomeMsg = document.getElementById("welcomeMsg");
+const avatarEl = document.getElementById("avatar");
+const patientNameEl = document.getElementById("patientName");
 const doseProgressEl = document.getElementById("doseProgress");
+
+const chartWrapEl = document.getElementById("chartWrap");
+const weightCanvas = document.getElementById("weightChart");
+const weightEmptyHint = document.getElementById("weightEmptyHint");
+const weightInput = document.getElementById("weightInput");
+const logWeightBtn = document.getElementById("logWeightBtn");
+const weightMessage = document.getElementById("weightMessage");
+
+const checkinBadge = document.getElementById("checkinBadge");
+const lastCheckinSummary = document.getElementById("lastCheckinSummary");
 const logWeekBtn = document.getElementById("logWeekBtn");
 const weekForm = document.getElementById("weekForm");
 const weekLabel = document.getElementById("weekLabel");
 const weekMessage = document.getElementById("weekMessage");
-const lastSiteEl = document.getElementById("lastSite");
+
+const lastSiteBadge = document.getElementById("lastSiteBadge");
+const siteButtonsEl = document.getElementById("siteButtons");
 const siteMessage = document.getElementById("siteMessage");
 
 let currentPatientId = null;
 let currentWeekNumber = 1;
+let weightChart = null;
+let weightAlreadyLoggedThisWeek = false;
 
 function getPhone() {
   const params = new URLSearchParams(window.location.search);
@@ -30,6 +46,15 @@ function showMessage(el, text, type) {
   el.className = "message " + type;
 }
 
+function getInitials(name) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
 function renderDoseProgress(currentStage) {
   const currentIndex = DOSE_STAGES.indexOf(currentStage);
   doseProgressEl.innerHTML = "";
@@ -37,11 +62,13 @@ function renderDoseProgress(currentStage) {
   DOSE_STAGES.forEach((stage, i) => {
     const step = document.createElement("div");
     step.className = "dose-step";
-    if (i < currentIndex) step.classList.add("completed");
     if (i === currentIndex) step.classList.add("current");
 
     const dot = document.createElement("div");
     dot.className = "dose-dot";
+    if (i === currentIndex) {
+      dot.innerHTML = '<i class="ti ti-check"></i>';
+    }
 
     const label = document.createElement("div");
     label.className = "dose-label";
@@ -51,6 +78,70 @@ function renderDoseProgress(currentStage) {
     step.appendChild(label);
     doseProgressEl.appendChild(step);
   });
+}
+
+function renderSiteButtons(lastSite) {
+  siteButtonsEl.innerHTML = "";
+  const options = lastSite ? SITES.filter((s) => s !== lastSite) : SITES;
+
+  options.forEach((site) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "site-btn";
+    btn.dataset.site = site;
+    btn.textContent = site;
+    btn.addEventListener("click", () => logInjectionSite(site));
+    siteButtonsEl.appendChild(btn);
+  });
+}
+
+function renderWeightChart(weightLogs) {
+  if (!weightLogs.length) {
+    chartWrapEl.style.display = "none";
+    weightEmptyHint.style.display = "block";
+    return;
+  }
+
+  chartWrapEl.style.display = "block";
+  weightEmptyHint.style.display = "none";
+
+  const labels = weightLogs.map((w) => `Wk ${w.week_number}`);
+  const data = weightLogs.map((w) => w.weight);
+
+  if (weightChart) weightChart.destroy();
+  weightChart = new Chart(weightCanvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          data,
+          borderColor: "#D85A30",
+          backgroundColor: "rgba(216, 90, 48, 0.1)",
+          tension: 0.3,
+          fill: true,
+          pointBackgroundColor: "#D85A30",
+          pointRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: "#e6e0dc" } },
+      },
+    },
+  });
+}
+
+function lockWeightLog() {
+  weightAlreadyLoggedThisWeek = true;
+  weightInput.disabled = true;
+  logWeightBtn.disabled = true;
+  showMessage(weightMessage, "Aap is hafte already apna weight log kar chuke hain.", "success");
 }
 
 async function loadDashboard() {
@@ -87,30 +178,65 @@ async function loadDashboard() {
     currentWeekNumber = Math.max(1, weeksSinceRegistration + 1);
     weekLabel.textContent = `Week ${currentWeekNumber} check-in — how are you feeling?`;
 
-    const { data: doseRow, error: doseError } = await client
-      .from("patient_doses")
-      .select("dose_stage")
-      .eq("patient_id", patient.id)
-      .eq("is_current", true)
-      .maybeSingle();
+    avatarEl.textContent = getInitials(patient.name);
+    patientNameEl.textContent = patient.name;
 
-    if (doseError) throw doseError;
+    const [doseRes, siteRes, checkinRes, weightRes] = await Promise.all([
+      client
+        .from("patient_doses")
+        .select("dose_stage")
+        .eq("patient_id", patient.id)
+        .eq("is_current", true)
+        .maybeSingle(),
+      client
+        .from("injection_sites")
+        .select("site_used, logged_at")
+        .eq("patient_id", patient.id)
+        .order("logged_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      client
+        .from("symptom_logs")
+        .select("week_number, symptoms, logged_at")
+        .eq("patient_id", patient.id)
+        .order("logged_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      client
+        .from("weight_logs")
+        .select("weight, week_number, logged_at")
+        .eq("patient_id", patient.id)
+        .order("week_number", { ascending: true }),
+    ]);
 
-    const { data: siteRow, error: siteError } = await client
-      .from("injection_sites")
-      .select("site_used, logged_at")
-      .eq("patient_id", patient.id)
-      .order("logged_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    if (doseRes.error) throw doseRes.error;
+    if (siteRes.error) throw siteRes.error;
+    if (checkinRes.error) throw checkinRes.error;
+    if (weightRes.error) throw weightRes.error;
 
-    if (siteError) throw siteError;
+    renderDoseProgress(doseRes.data ? doseRes.data.dose_stage : DOSE_STAGES[0]);
 
-    welcomeMsg.textContent = `Welcome back, ${patient.name}`;
-    renderDoseProgress(doseRow ? doseRow.dose_stage : DOSE_STAGES[0]);
-    lastSiteEl.textContent = siteRow
-      ? `Last used site: ${siteRow.site_used}`
-      : "No injections logged yet.";
+    const lastSite = siteRes.data ? siteRes.data.site_used : null;
+    lastSiteBadge.textContent = lastSite || "None yet";
+    renderSiteButtons(lastSite);
+
+    const lastCheckin = checkinRes.data;
+    if (lastCheckin && lastCheckin.week_number === currentWeekNumber) {
+      checkinBadge.textContent = "Logged";
+      checkinBadge.className = "badge badge-logged";
+    } else {
+      checkinBadge.textContent = "Pending";
+      checkinBadge.className = "badge badge-pending";
+    }
+    lastCheckinSummary.textContent = lastCheckin
+      ? `Last check-in: Week ${lastCheckin.week_number} — ${lastCheckin.symptoms}`
+      : "No check-ins yet.";
+
+    const weightLogs = weightRes.data || [];
+    renderWeightChart(weightLogs);
+    if (weightLogs.some((w) => w.week_number === currentWeekNumber)) {
+      lockWeightLog();
+    }
 
     loadingEl.style.display = "none";
     dashboardEl.style.display = "block";
@@ -144,6 +270,10 @@ document.querySelectorAll(".symptom-btn").forEach((btn) => {
       if (error) throw error;
 
       showMessage(weekMessage, "Log saved. Shukriya!", "success");
+      checkinBadge.textContent = "Logged";
+      checkinBadge.className = "badge badge-logged";
+      lastCheckinSummary.textContent = `Last check-in: Week ${currentWeekNumber} — ${symptoms}`;
+
       setTimeout(() => {
         weekForm.style.display = "none";
         weekMessage.className = "message";
@@ -157,32 +287,85 @@ document.querySelectorAll(".symptom-btn").forEach((btn) => {
   });
 });
 
-document.querySelectorAll(".site-btn").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const siteUsed = btn.dataset.site;
+async function logInjectionSite(siteUsed) {
+  const allSiteBtns = document.querySelectorAll(".site-btn");
+  allSiteBtns.forEach((b) => (b.disabled = true));
+  showMessage(siteMessage, "", "");
 
-    const allSiteBtns = document.querySelectorAll(".site-btn");
-    allSiteBtns.forEach((b) => (b.disabled = true));
-    showMessage(siteMessage, "", "");
+  try {
+    const { error } = await client.from("injection_sites").insert({
+      patient_id: currentPatientId,
+      site_used: siteUsed,
+      logged_at: new Date().toISOString(),
+    });
 
-    try {
-      const { error } = await client.from("injection_sites").insert({
-        patient_id: currentPatientId,
-        site_used: siteUsed,
-        logged_at: new Date().toISOString(),
-      });
+    if (error) throw error;
 
-      if (error) throw error;
+    lastSiteBadge.textContent = siteUsed;
+    renderSiteButtons(siteUsed);
+    showMessage(siteMessage, "Site logged.", "success");
+  } catch (err) {
+    console.error(err);
+    showMessage(siteMessage, "Kuch masla ho gaya. Please try again.", "error");
+    allSiteBtns.forEach((b) => (b.disabled = false));
+  }
+}
 
-      lastSiteEl.textContent = `Last used site: ${siteUsed}`;
-      showMessage(siteMessage, "Site logged.", "success");
-    } catch (err) {
-      console.error(err);
-      showMessage(siteMessage, "Kuch masla ho gaya. Please try again.", "error");
-    } finally {
-      allSiteBtns.forEach((b) => (b.disabled = false));
+logWeightBtn.addEventListener("click", async () => {
+  if (weightAlreadyLoggedThisWeek) return;
+
+  const raw = weightInput.value.trim();
+  const weight = raw ? parseFloat(raw) : NaN;
+  if (!raw || Number.isNaN(weight)) {
+    showMessage(weightMessage, "Please enter a valid weight.", "error");
+    return;
+  }
+
+  logWeightBtn.disabled = true;
+  showMessage(weightMessage, "", "");
+
+  try {
+    // Re-check right before insert in case the tab was left open across a week boundary.
+    const { data: existing, error: checkError } = await client
+      .from("weight_logs")
+      .select("id")
+      .eq("patient_id", currentPatientId)
+      .eq("week_number", currentWeekNumber)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+
+    if (existing) {
+      lockWeightLog();
+      return;
     }
-  });
+
+    const { error: insertError } = await client.from("weight_logs").insert({
+      patient_id: currentPatientId,
+      weight,
+      week_number: currentWeekNumber,
+      logged_at: new Date().toISOString(),
+    });
+
+    if (insertError) throw insertError;
+
+    showMessage(weightMessage, "Weight logged. Shukriya!", "success");
+    weightInput.value = "";
+
+    const { data: weightLogs, error: refetchError } = await client
+      .from("weight_logs")
+      .select("weight, week_number, logged_at")
+      .eq("patient_id", currentPatientId)
+      .order("week_number", { ascending: true });
+
+    if (!refetchError) renderWeightChart(weightLogs || []);
+
+    lockWeightLog();
+  } catch (err) {
+    console.error(err);
+    showMessage(weightMessage, "Kuch masla ho gaya. Please try again.", "error");
+    logWeightBtn.disabled = false;
+  }
 });
 
 loadDashboard();

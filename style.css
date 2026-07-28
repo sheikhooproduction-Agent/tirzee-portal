@@ -207,11 +207,11 @@ button:disabled {
   border-radius: 50%;
   background: #fff;
   border: 2px solid var(--border);
-}
-
-.dose-step.completed .dose-dot {
-  background: #f3d3c6;
-  border-color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #fff;
 }
 
 .dose-step.current .dose-dot {
@@ -251,4 +251,120 @@ button:disabled {
 .site-btn:active {
   background: #fdf0ec;
   border-color: var(--primary);
+}
+
+.dash-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.welcome-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.welcome-name {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 12px;
+}
+
+.card-title i {
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.card-title-row .card-title {
+  margin-bottom: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-pending {
+  background: #f2f2f2;
+  color: var(--muted);
+}
+
+.badge-logged {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.badge-coral {
+  background: #fdf0ec;
+  color: var(--primary-dark);
+}
+
+.last-site-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 140px;
+  margin-bottom: 8px;
+}
+
+.weight-log-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.weight-log-row input {
+  flex: 1;
+  margin: 0;
+}
+
+.weight-log-row button {
+  width: auto;
+  padding: 0 20px;
+  margin: 0;
 }
