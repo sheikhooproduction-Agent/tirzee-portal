@@ -220,11 +220,6 @@ button:disabled {
   box-shadow: 0 0 0 4px #fdf0ec;
 }
 
-.dose-step.completed .dose-dot {
-  background: var(--primary);
-  border-color: var(--primary);
-}
-
 .dose-step.clickable .dose-dot {
   cursor: pointer;
 }
@@ -233,8 +228,8 @@ button:disabled {
   border-color: var(--primary);
 }
 
-.dose-note {
-  font-size: 13px;
+p.dose-note {
+  font-size: 14px;
   font-weight: 500;
 }
 

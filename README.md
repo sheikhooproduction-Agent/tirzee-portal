@@ -190,3 +190,11 @@ Open http://localhost:8000 on your phone or in a mobile-width browser tab.
 - `config.js` — Supabase URL + anon key + admin password (fill in before testing)
 - `style.css` — mobile-first styling, TIRZEE coral (#D85A30) on white
 - `patientdata/index.html`, `patientdata/admin.js`, `patientdata/admin.css` — team-only reporting page, password-gated, desktop-oriented layout on top of the shared branding in `style.css`
+
+## Cache-busting
+
+`style.css` is referenced with a `?v=N` query string from every HTML page
+(`index.html`, `dashboard.html`, `patientdata/index.html`). Bump `N` in all
+three whenever `style.css` changes — otherwise a CSS-only change can land in
+the repo but not visibly show up for users on a deployment/browser that
+caches static assets, which has bitten this exact style of change before.

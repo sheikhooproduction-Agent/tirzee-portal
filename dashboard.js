@@ -79,10 +79,6 @@ function renderDoseProgress(currentStage) {
       step.classList.add("current");
       dot.innerHTML = '<i class="ti ti-check"></i>';
     } else {
-      if (i < currentIndex) {
-        step.classList.add("completed");
-        dot.innerHTML = '<i class="ti ti-check"></i>';
-      }
       step.classList.add("clickable");
       dot.addEventListener("click", () => openDoseConfirm(stage));
     }
