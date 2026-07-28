@@ -6,4 +6,4 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 // Shared password for the /patientdata/ admin reporting page. Client-side
 // check only — fine as a stopgap, not real access control.
-const ADMIN_PASSWORD = "";
+const ADMIN_PASSWORD = "1.Tirzee#2";
