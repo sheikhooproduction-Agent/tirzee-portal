@@ -141,3 +141,114 @@ button:disabled {
   color: var(--muted);
   margin-top: 4px;
 }
+
+.card + .card {
+  margin-top: 16px;
+}
+
+.section-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 12px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.section-header .section-label {
+  margin-bottom: 0;
+}
+
+.section-header button {
+  width: auto;
+  padding: 10px 16px;
+  font-size: 14px;
+  margin-top: 0;
+}
+
+.dose-progress {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  padding: 0 4px;
+}
+
+.dose-progress::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 24px;
+  right: 24px;
+  height: 2px;
+  background: var(--border);
+  z-index: 0;
+}
+
+.dose-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.dose-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--border);
+}
+
+.dose-step.completed .dose-dot {
+  background: #f3d3c6;
+  border-color: var(--primary);
+}
+
+.dose-step.current .dose-dot {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px #fdf0ec;
+}
+
+.dose-label {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dose-step.current .dose-label {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.symptom-buttons,
+.site-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.symptom-btn,
+.site-btn {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.symptom-btn:active,
+.site-btn:active {
+  background: #fdf0ec;
+  border-color: var(--primary);
+}

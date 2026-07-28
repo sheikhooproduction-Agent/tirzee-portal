@@ -36,6 +36,63 @@ create policy "anon can read patients"
 > safe — even if two requests race, the second insert fails and the app
 > redirects to the dashboard instead of erroring.
 
+### Phase 4 tables (patient dashboard)
+
+`patient_doses`, `symptom_logs`, and `injection_sites` are expected to
+already exist (created separately). Their actual columns:
+
+- `patient_doses`: `id` (uuid), `patient_id` (uuid, FK → patients.id),
+  `dose_stage` (text), `start_date` (date), `is_current` (boolean)
+- `symptom_logs`: `id` (uuid), `patient_id` (uuid, FK), `week_number`
+  (integer), `symptoms` (text), `logged_at` (timestamp)
+- `injection_sites`: `id` (uuid), `patient_id` (uuid, FK), `site_used`
+  (text), `logged_at` (timestamp)
+
+They need RLS enabled with anon insert + select policies, same pattern as
+`patients`:
+
+```sql
+alter table patient_doses enable row level security;
+
+create policy "anon can insert patient_doses"
+  on patient_doses for insert
+  to anon
+  with check (true);
+
+create policy "anon can read patient_doses"
+  on patient_doses for select
+  to anon
+  using (true);
+
+alter table symptom_logs enable row level security;
+
+create policy "anon can insert symptom_logs"
+  on symptom_logs for insert
+  to anon
+  with check (true);
+
+create policy "anon can read symptom_logs"
+  on symptom_logs for select
+  to anon
+  using (true);
+
+alter table injection_sites enable row level security;
+
+create policy "anon can insert injection_sites"
+  on injection_sites for insert
+  to anon
+  with check (true);
+
+create policy "anon can read injection_sites"
+  on injection_sites for select
+  to anon
+  using (true);
+```
+
+> `symptom_logs` has no weight column — the dashboard's weekly check-in
+> only logs `symptoms` + an auto-computed `week_number` (weeks since
+> registration), not body weight.
+
 ## 2. Add your Supabase credentials
 
 Edit `config.js`:
@@ -62,7 +119,8 @@ Open http://localhost:8000 on your phone or in a mobile-width browser tab.
 ## Files
 
 - `index.html` — registration form
-- `dashboard.html` — placeholder page existing patients land on
-- `app.js` — form logic + Supabase lookup/insert
+- `dashboard.html` — patient dashboard (dose journey, weekly check-in, injection site tracker)
+- `app.js` — registration form logic + Supabase lookup/insert
+- `dashboard.js` — dashboard logic: patient lookup by phone, dose progress, symptom + injection site logging
 - `config.js` — Supabase URL + anon key (fill in before testing)
 - `style.css` — mobile-first styling, TIRZEE coral (#D85A30) on white

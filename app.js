@@ -34,26 +34,41 @@ form.addEventListener("submit", async (e) => {
     if (lookupError) throw lookupError;
 
     if (existing) {
-      window.location.href = `dashboard.html?id=${encodeURIComponent(existing.id)}`;
+      goToDashboard(phone);
       return;
     }
 
-    const { error: insertError } = await client
+    const { data: inserted, error: insertError } = await client
       .from("patients")
-      .insert({ name, phone, city });
+      .insert({ name, phone, city })
+      .select("id")
+      .single();
 
     if (insertError) {
       // Unique constraint on phone means someone else registered
       // between our lookup and insert (or lookup missed it) — treat as existing patient.
       if (insertError.code === "23505") {
-        window.location.href = `dashboard.html`;
+        goToDashboard(phone);
         return;
       }
       throw insertError;
     }
 
-    showMessage(`Thank you, ${name}. Aapka registration mukammal ho gaya.`, "success");
-    form.reset();
+    const { error: doseError } = await client
+      .from("patient_doses")
+      .insert({
+        patient_id: inserted.id,
+        dose_stage: "2.5mg",
+        is_current: true,
+        start_date: new Date().toISOString().slice(0, 10),
+      });
+
+    if (doseError) {
+      // Patient row is already created; don't block the user over the dose record.
+      console.error("Failed to create initial dose record:", doseError);
+    }
+
+    goToDashboard(phone);
   } catch (err) {
     console.error(err);
     showMessage("Kuch masla ho gaya. Please try again.", "error");
@@ -61,3 +76,8 @@ form.addEventListener("submit", async (e) => {
     submitBtn.disabled = false;
   }
 });
+
+function goToDashboard(phone) {
+  localStorage.setItem("tirzee_phone", phone);
+  window.location.href = `dashboard.html?phone=${encodeURIComponent(phone)}`;
+}

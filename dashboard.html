@@ -13,12 +13,56 @@
     <p>Patient Dashboard</p>
   </div>
 
-  <div class="card">
-    <h1>Welcome back</h1>
-    <div id="message" class="message success">
-      Aap already registered hain. Aapka dashboard yahan hoga.
+  <div id="loading" class="card">
+    <p class="hint">Loading...</p>
+  </div>
+
+  <div id="notFound" class="card" style="display:none">
+    <div class="message error">Patient record nahi mila. Please register again.</div>
+    <a href="index.html"><button type="button">Go to registration</button></a>
+  </div>
+
+  <div id="dashboard" style="display:none">
+    <div class="card">
+      <h1 id="welcomeMsg">Welcome back</h1>
+
+      <p class="section-label">Dose Journey</p>
+      <div class="dose-progress" id="doseProgress"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <p class="section-label">Weekly Check-in</p>
+        <button type="button" id="logWeekBtn">Log this week</button>
+      </div>
+
+      <div id="weekForm" style="display:none">
+        <p class="hint" id="weekLabel">How are you feeling?</p>
+        <div class="symptom-buttons">
+          <button type="button" class="symptom-btn" data-symptom="No issues">No issues</button>
+          <button type="button" class="symptom-btn" data-symptom="Mild side effects">Mild side effects</button>
+          <button type="button" class="symptom-btn" data-symptom="Need to talk to doctor">Need to talk to doctor</button>
+        </div>
+      </div>
+      <div id="weekMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-label">Injection Site Tracker</p>
+      <p id="lastSite" class="hint"></p>
+      <p class="hint">Log next injection site:</p>
+      <div class="site-buttons">
+        <button type="button" class="site-btn" data-site="Abdomen">Abdomen</button>
+        <button type="button" class="site-btn" data-site="Thigh">Thigh</button>
+        <button type="button" class="site-btn" data-site="Arm">Arm</button>
+      </div>
+      <div id="siteMessage" class="message"></div>
     </div>
   </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="dashboard.js"></script>
 </body>
 </html>
